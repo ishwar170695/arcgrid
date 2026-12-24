@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARCGRID — Tactical Grid Roguelite</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">ARCGRID</span>
+        <span id="modeBadge" class="badge">STANDARD</span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat"><span class="stat-label">WAVE</span><span id="hudWave" class="stat-val">1</span></div>
+        <div class="stat"><span class="stat-label">SCORE</span><span id="hudScore" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-label">COMBO</span><span id="hudCombo" class="stat-val">x0</span></div>
+        <div class="stat"><span class="stat-label">GOLD</span><span id="hudGold" class="stat-val gold">6</span></div>
+        <div class="stat"><span class="stat-label">CORE</span><span id="hudHp" class="stat-val hp">5/5</span></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnMute" class="icon-btn" title="Toggle Sound">🔊</button>
+        <button id="btnHelp" class="icon-btn" title="How to Play">?</button>
+        <button id="btnMenu" class="btn-secondary">Menu</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-column">
+        <div id="tutorialBanner" class="tutorial-banner hidden">
+          <span id="tutorialText"></span>
+          <button id="btnSkipTutorial" class="btn-secondary">Skip</button>
+        </div>
+        <div class="board-frame">
+          <canvas id="gameCanvas" width="490" height="490"></canvas>
+        </div>
+
+        <div class="tray-bar">
+          <div id="pieceInfoStrip" class="piece-info-strip"></div>
+          <div id="traySlots" class="tray-slots"></div>
+          <div class="tray-controls">
+            <button id="btnRotate" class="btn-secondary" title="Rotate selected piece (R)">↻ Rotate <kbd>R</kbd></button>
+            <button id="btnReroll" class="btn-secondary" title="Reroll tray (Space)">🎲 Reroll <span id="rerollCost">(3 Gold)</span></button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="panel-card">
+          <h3>Rule</h3>
+          <p class="rule-text">
+            Fill any full <strong>Row or Column of 7</strong> — using your <strong>Nodes</strong>, the <strong>Core</strong>, and <strong>Enemies</strong> — to trigger an <strong>OVERLOAD</strong>!
+          </p>
+          <p class="rule-sub">Red arrows show where enemies move next turn. Don't let them hit the Core.</p>
+        </div>
+
+        <div class="panel-card">
+          <h3>Conductive Nodes</h3>
+          <ul id="nodeLegend" class="legend-list"></ul>
+        </div>
+
+        <div class="panel-card relics-card">
+          <h3>Active Relics <span id="relicCount" class="muted">(0)</span></h3>
+          <div id="relicList" class="relic-list">
+            <span class="muted">Clear Wave 1 to draft a Relic.</span>
+          </div>
+        </div>
+
+        <div class="panel-card meta-card">
+          <div class="meta-row"><span>Tech Shards</span><strong id="metaShards">0</strong></div>
+          <div class="meta-row"><span>Best Score</span><strong id="metaBest">0</strong></div>
+          <div class="meta-row"><span>Daily Streak</span><strong id="metaStreak">0 🔥</strong></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Start / Mode Modal -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>ARCGRID</h2>
+        <span class="tag">TACTICAL PUZZLE ROGUELITE</span>
+      </div>
+      <p class="modal-desc">
+        <strong>Enemies are blocks.</strong> Trap them inside completed rows &amp; columns, chain conductive nodes, and draft rule-bending relics.
+      </p>
+
+      <div class="core-section">
+        <div class="section-head">
+          <span>Select Starter Core</span>
+          <span class="shards-pill">💎 <span id="modalShards">0</span> Shards</span>
+        </div>
+        <div id="coreGrid" class="core-grid"></div>
+      </div>
+
+      <div class="modal-actions-col">
+        <button id="btnPlayTutorial" class="btn-primary">🎓 Start Guided Tutorial (30s)</button>
+        <button id="btnPlayStandard" class="btn-secondary">▶ Play Standard Run</button>
+        <button id="btnPlayDaily" class="btn-accent">📅 Daily Challenge (<span id="dailyDateLabel"></span>)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wave Clear / Upgrade Draft Modal -->
+  <div id="draftModal" class="modal-backdrop hidden">
+    <div class="modal wide">
+      <div class="modal-header">
+        <h2>WAVE <span id="draftWaveNum">1</span> CLEARED!</h2>
+        <span class="gold-pill">Gold: <strong id="draftGold">0</strong></span>
+      </div>
+      <p class="modal-desc">Draft 1 Relic to bend the rules, or tune your Core before the next wave.</p>
+
+      <div id="draftGrid" class="draft-grid"></div>
+
+      <div class="shop-bar">
+        <button id="btnShopRepair" class="btn-secondary">❤️ Repair +1 Core HP (8 Gold)</button>
+        <button id="btnShopReroll" class="btn-secondary">🎲 Reroll Relics (4 Gold)</button>
+        <button id="btnShopSkip" class="btn-secondary">Skip Draft (+4 Gold)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>CORE BREACHED</h2>
+        <span id="goModeBadge" class="badge">STANDARD</span>
+      </div>
+
+      <div class="go-stats">
+        <div class="go-stat"><span>Wave</span><strong id="goWave">1</strong></div>
+        <div class="go-stat"><span>Score</span><strong id="goScore">0</strong></div>
+        <div class="go-stat"><span>Max Combo</span><strong id="goCombo">x1</strong></div>
+        <div class="go-stat"><span>Tech Shards</span><strong id="goShards">+0 💎</strong></div>
+      </div>
+
+      <pre id="sharePreview" class="share-preview"></pre>
+
+      <div class="modal-actions">
+        <button id="btnCopyShare" class="btn-accent">📋 Copy Share Card</button>
+        <button id="btnPlayAgain" class="btn-primary">↻ Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>How to Play</h2>
+        <button id="btnCloseHelp" class="icon-btn">✕</button>
+      </div>
+      <ul class="help-list">
+        <li><strong>Place 1 Piece per Turn:</strong> Click a piece in the tray (or press <code>1</code>/<code>2</code>/<code>3</code>) and click the board, or drag &amp; drop directly.</li>
+        <li><strong>Rotate:</strong> Press <code>R</code>, Right-Click on the board, or click Rotate.</li>
+        <li><strong>Overload Lines:</strong> Any row or column of 7 filled by your Nodes + the Core + Enemies immediately Overloads, dealing damage to all enemies in that line and clearing your Nodes.</li>
+        <li><strong>Enemies Are Blocks:</strong> Enemies count toward filling a line! Lure them into rows/columns to vaporize them.</li>
+        <li><strong>Reroll Tray:</strong> Press <code>Space</code> or click Reroll (3 Gold) for 3 fresh pieces.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
