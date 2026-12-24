@@ -68,7 +68,7 @@ export class GameRenderer {
     const c = this._cellCenter(gx, gy);
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 1.2 + Math.random() * 3.4;
+      const speed = 1.2 + Math.random() * 3.2;
       this.particles.push({
         x: c.x,
         y: c.y,
@@ -76,7 +76,7 @@ export class GameRenderer {
         vy: Math.sin(angle) * speed,
         life: 1,
         decay: 0.025 + Math.random() * 0.02,
-        size: 2 + Math.random() * 3,
+        size: 2 + Math.random() * 2.8,
         color,
       });
     }
@@ -91,15 +91,15 @@ export class GameRenderer {
         this.audio?.playPlace();
         for (const c of ev.cells) {
           const nt = NODE_TYPES[c.nodeType];
-          this._spawnParticles(c.x, c.y, nt ? nt.color : '#38bdf8', 5);
+          this._spawnParticles(c.x, c.y, nt ? nt.color : '#d4a02c', 5);
         }
       } else if (ev.type === 'beam') {
         if (ev.superchain) {
           this.audio?.playSuperchain();
-          this.shake = Math.max(this.shake, 9);
+          this.shake = Math.max(this.shake, 8);
         } else {
           this.audio?.playOverloadStep(beamStep++);
-          this.shake = Math.max(this.shake, 4);
+          this.shake = Math.max(this.shake, 3.5);
         }
         this.beams.push({
           kind: ev.kind,
@@ -116,22 +116,22 @@ export class GameRenderer {
           y1: p1.y,
           x2: p2.x,
           y2: p2.y,
-          color: ev.type === 'arc' ? '#fbbf24' : '#22d3ee',
+          color: ev.type === 'arc' ? '#f5d061' : '#93c5fd',
           life: 1,
         });
       } else if (ev.type === 'hit') {
         this.audio?.playHit();
-        this._spawnParticles(ev.x, ev.y, '#fda4af', 6);
+        this._spawnParticles(ev.x, ev.y, '#fef3c7', 6);
       } else if (ev.type === 'kill') {
         this.audio?.playEnemyDie();
-        this._spawnParticles(ev.x, ev.y, ev.color || '#fb7185', 16);
+        this._spawnParticles(ev.x, ev.y, ev.color || '#c8372d', 15);
       } else if (ev.type === 'explosion') {
-        this._spawnParticles(ev.x, ev.y, '#fb7185', 20);
-        this.shake = Math.max(this.shake, 6);
+        this._spawnParticles(ev.x, ev.y, '#f5d061', 18);
+        this.shake = Math.max(this.shake, 5.5);
       } else if (ev.type === 'core_hit') {
         this.audio?.playCoreDamage();
-        this.shake = Math.max(this.shake, 11);
-        this._spawnParticles(3, 3, '#ef4444', 18);
+        this.shake = Math.max(this.shake, 10);
+        this._spawnParticles(3, 3, '#c8372d', 16);
       } else if (ev.type === 'wave_clear') {
         this.audio?.playUpgrade();
       } else if (ev.type === 'gameover') {
@@ -142,7 +142,7 @@ export class GameRenderer {
           x: c.x,
           y: c.y - this.cellSize * 0.15,
           text: ev.text,
-          color: ev.color || '#ffffff',
+          color: ev.color || '#fef3c7',
           life: 1,
         });
       }
@@ -170,9 +170,25 @@ export class GameRenderer {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Clear background
-    ctx.fillStyle = '#090d16';
+    // Carved dark walnut board surface
+    ctx.fillStyle = '#241d18';
     ctx.fillRect(0, 0, this.boardSize, this.boardSize);
+
+    // Subtle horizontal wood-grain lines
+    ctx.strokeStyle = 'rgba(255, 235, 205, 0.03)';
+    ctx.lineWidth = 1;
+    for (let gy = 8; gy < this.boardSize; gy += 14) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(this.boardSize, gy + ((gy % 28 === 0) ? 1.5 : -1.5));
+      ctx.stroke();
+    }
+
+    // Warm antique-brass inner border around playfield
+    ctx.strokeStyle = 'rgba(212, 160, 44, 0.28)';
+    ctx.lineWidth = 1.5;
+    this._roundRect(ctx, this.pad - 2, this.pad - 2, GRID_SIZE * this.cellSize + 4, GRID_SIZE * this.cellSize + 4, 10);
+    ctx.stroke();
 
     // Screen shake
     if (this.shake > 0.2) {
@@ -187,17 +203,17 @@ export class GameRenderer {
     const cs = this.cellSize;
     const pad = this.pad;
 
-    // Draw grid cells
+    // Draw recessed walnut cell sockets
     for (let y = 0; y < GRID_SIZE; y++) {
       for (let x = 0; x < GRID_SIZE; x++) {
         const rx = pad + x * cs;
         const ry = pad + y * cs;
         const isCenterAxis = x === 3 || y === 3;
-        ctx.fillStyle = isCenterAxis ? '#11192a' : '#0d1320';
-        this._roundRect(ctx, rx + 2, ry + 2, cs - 4, cs - 4, 8);
+        ctx.fillStyle = isCenterAxis ? '#2b221b' : '#1a1410';
+        this._roundRect(ctx, rx + 2.5, ry + 2.5, cs - 5, cs - 5, 8);
         ctx.fill();
 
-        ctx.strokeStyle = isCenterAxis ? 'rgba(56, 189, 248, 0.16)' : 'rgba(148, 163, 184, 0.1)';
+        ctx.strokeStyle = isCenterAxis ? 'rgba(212, 160, 44, 0.22)' : 'rgba(255, 238, 214, 0.07)';
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -214,32 +230,32 @@ export class GameRenderer {
     ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const pulseAlpha = 0.75 + 0.25 * Math.sin(time * 7);
+    const pulseAlpha = 0.78 + 0.22 * Math.sin(time * 6);
     for (let i = 0; i < GRID_SIZE; i++) {
       const rc = counts.rows[i];
       const ry = pad + (i + 0.5) * cs;
-      ctx.fillStyle = rc === 6 ? `rgba(250, 204, 21, ${pulseAlpha})` : rc === 5 ? '#38bdf8' : '#64748b';
+      ctx.fillStyle = rc === 6 ? `rgba(245, 208, 97, ${pulseAlpha})` : rc === 5 ? '#e2a84b' : '#9c8d7e';
       ctx.fillText(`${rc}/7`, pad * 0.5, ry);
 
       const cc = counts.cols[i];
       const cx = pad + (i + 0.5) * cs;
-      ctx.fillStyle = cc === 6 ? `rgba(250, 204, 21, ${pulseAlpha})` : cc === 5 ? '#38bdf8' : '#64748b';
+      ctx.fillStyle = cc === 6 ? `rgba(245, 208, 97, ${pulseAlpha})` : cc === 5 ? '#e2a84b' : '#9c8d7e';
       ctx.fillText(`${cc}/7`, cx, pad * 0.5);
     }
     ctx.restore();
 
-    // Tutorial target highlight
+    // Tutorial target highlight (molten gold)
     const tut = this.engine.getTutorialState();
     if (tut.active && tut.target) {
       const t = tut.target;
       const highlightCells = tut.step === 2 && !t.needRotate
         ? [[t.x, t.y], [t.x, t.y + 1]]
         : [[t.x, t.y]];
-      const pulse = 0.25 + 0.18 * Math.sin(time * 7);
+      const pulse = 0.22 + 0.16 * Math.sin(time * 6.5);
 
       ctx.save();
-      ctx.fillStyle = `rgba(250, 204, 21, ${pulse})`;
-      ctx.strokeStyle = '#fde047';
+      ctx.fillStyle = `rgba(245, 208, 97, ${pulse})`;
+      ctx.strokeStyle = '#f5d061';
       ctx.lineWidth = 2.5;
       for (const [hx, hy] of highlightCells) {
         const rx = pad + hx * cs + 2;
@@ -255,24 +271,24 @@ export class GameRenderer {
       const tw = ctx.measureText(badgeText).width + 14;
       const bx = Math.min(this.boardSize - tw - 6, Math.max(pad, anchor.x - tw / 2));
       const by = Math.max(pad + 2, anchor.y - cs * 0.72);
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#facc15';
+      ctx.fillStyle = '#241d18';
+      ctx.strokeStyle = '#f5d061';
       ctx.lineWidth = 1.5;
       this._roundRect(ctx, bx, by, tw, 20, 6);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#fef3c7';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(badgeText, bx + tw / 2, by + 10.5);
       ctx.restore();
     }
 
-    // Highlight incoming Overload preview lines
+    // Highlight incoming Overload preview lines (molten gold)
     if (this.preview && this.preview.valid && (this.preview.completedRows.length > 0 || this.preview.completedCols.length > 0)) {
-      const pulse = 0.22 + 0.12 * Math.sin(time * 8);
-      ctx.fillStyle = `rgba(250, 204, 21, ${pulse})`;
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+      const pulse = 0.2 + 0.1 * Math.sin(time * 7);
+      ctx.fillStyle = `rgba(245, 208, 97, ${pulse})`;
+      ctx.strokeStyle = 'rgba(245, 208, 97, 0.92)';
       ctx.lineWidth = 2;
 
       for (const r of this.preview.completedRows) {
@@ -289,10 +305,10 @@ export class GameRenderer {
       }
     }
 
-    // Draw Core at (3,3)
+    // Draw Brushed Brass Core at (3,3)
     this._drawCore(ctx, 3, 3, time);
 
-    // Draw placed tiles
+    // Draw placed ceramic tiles
     for (let y = 0; y < GRID_SIZE; y++) {
       for (let x = 0; x < GRID_SIZE; x++) {
         const cell = this.engine.grid[y][x];
@@ -302,7 +318,7 @@ export class GameRenderer {
       }
     }
 
-    // Draw enemies + telegraphed intent arrows
+    // Draw lacquer enemy stones + telegraphed intent arrows
     for (const enemy of this.engine.enemies) {
       this._drawEnemy(ctx, enemy, time);
     }
@@ -312,17 +328,17 @@ export class GameRenderer {
       for (const c of this.preview.cells) {
         if (c.x < 0 || c.y < 0 || c.x >= GRID_SIZE || c.y >= GRID_SIZE) continue;
         if (this.preview.valid) {
-          this._drawNodeTile(ctx, c.x, c.y, c.nodeType, 0.48);
+          this._drawNodeTile(ctx, c.x, c.y, c.nodeType, 0.56);
           const rx = pad + c.x * cs + 3;
           const ry = pad + c.y * cs + 3;
-          ctx.strokeStyle = '#38bdf8';
+          ctx.strokeStyle = '#f5d061';
           ctx.lineWidth = 2;
           this._roundRect(ctx, rx, ry, cs - 6, cs - 6, 8);
           ctx.stroke();
         } else {
           const rx = pad + c.x * cs + 3;
           const ry = pad + c.y * cs + 3;
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+          ctx.fillStyle = 'rgba(200, 55, 45, 0.36)';
           ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)';
           ctx.lineWidth = 2;
           this._roundRect(ctx, rx, ry, cs - 6, cs - 6, 8);
@@ -340,34 +356,34 @@ export class GameRenderer {
         const tw = ctx.measureText(label).width + 16;
         const bx = Math.min(this.boardSize - tw - 6, Math.max(6, center.x - tw / 2));
         const by = Math.max(8, center.y - cs * 0.72);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-        ctx.strokeStyle = '#facc15';
+        ctx.fillStyle = '#241d18';
+        ctx.strokeStyle = '#f5d061';
         ctx.lineWidth = 1.5;
         this._roundRect(ctx, bx, by, tw, 22, 6);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#fde047';
+        ctx.fillStyle = '#fef3c7';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, bx + tw / 2, by + 11.5);
       }
     }
 
-    // FX: Beams
+    // FX: Molten Gold Kintsugi Beams
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i];
       ctx.save();
       ctx.globalAlpha = b.life;
-      ctx.fillStyle = b.superchain ? '#fde047' : '#38bdf8';
-      ctx.shadowColor = b.superchain ? '#facc15' : '#22d3ee';
-      ctx.shadowBlur = 18;
+      ctx.fillStyle = b.superchain ? '#fef08a' : '#f5d061';
+      ctx.shadowColor = '#d4a02c';
+      ctx.shadowBlur = b.superchain ? 22 : 14;
       if (b.kind === 'row') {
         const cy = pad + (b.index + 0.5) * cs;
-        const h = cs * 0.44 * b.life;
+        const h = cs * 0.4 * b.life;
         ctx.fillRect(pad, cy - h / 2, GRID_SIZE * cs, h);
       } else {
         const cx = pad + (b.index + 0.5) * cs;
-        const w = cs * 0.44 * b.life;
+        const w = cs * 0.4 * b.life;
         ctx.fillRect(cx - w / 2, pad, w, GRID_SIZE * cs);
       }
       ctx.restore();
@@ -422,7 +438,7 @@ export class GameRenderer {
       ctx.font = 'bold 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#020617';
+      ctx.fillStyle = '#1a1410';
       ctx.fillText(f.text, f.x + 1, f.y + 1);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, f.x, f.y);
@@ -437,34 +453,34 @@ export class GameRenderer {
 
   _drawCore(ctx, gx, gy, time) {
     const c = this._cellCenter(gx, gy);
-    const r = this.cellSize * 0.36;
-    const pulse = 1 + 0.06 * Math.sin(time * 4);
+    const r = this.cellSize * 0.37;
+    const pulse = 1 + 0.04 * Math.sin(time * 3.5);
 
     ctx.save();
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 16;
+    ctx.shadowColor = 'rgba(212, 160, 44, 0.45)';
+    ctx.shadowBlur = 12;
 
-    // Outer reactor ring
-    ctx.strokeStyle = this.engine.shield > 0 ? '#60a5fa' : '#38bdf8';
+    // Embossed bronze outer rim
+    ctx.strokeStyle = this.engine.shield > 0 ? '#fef3c7' : '#d4a02c';
     ctx.lineWidth = this.engine.shield > 0 ? 4 : 2.5;
     ctx.beginPath();
     ctx.arc(c.x, c.y, r * pulse, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Inner core
-    const grad = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, r);
-    grad.addColorStop(0, '#e0f2fe');
-    grad.addColorStop(0.5, '#0ea5e9');
-    grad.addColorStop(1, '#0369a1');
+    // Brushed antique brass inner disc
+    const grad = ctx.createRadialGradient(c.x - r * 0.25, c.y - r * 0.25, 2, c.x, c.y, r);
+    grad.addColorStop(0, '#fef3c7');
+    grad.addColorStop(0.55, '#d4a02c');
+    grad.addColorStop(1, '#8a5f14');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(c.x, c.y, r * 0.76, 0, Math.PI * 2);
+    ctx.arc(c.x, c.y, r * 0.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // HP label inside core
+    // Espresso HP numeral
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillStyle = '#1c1510';
+    ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${this.engine.coreHp}`, c.x, c.y + 0.5);
@@ -477,25 +493,42 @@ export class GameRenderer {
     const ry = this.pad + gy * this.cellSize + 4;
     const size = this.cellSize - 8;
     const cx = rx + size / 2;
-    const cy = ry + size / 2;
+    const cy = ry + size / 2 - 1;
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#141d31';
+
+    // Drop shadow into walnut socket
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    this._roundRect(ctx, rx, ry + 2, size, size, 8);
+    ctx.fill();
+
+    // 3D ceramic bottom bevel lip
+    ctx.fillStyle = def.lip || def.color;
+    this._roundRect(ctx, rx, ry + 1, size, size - 1, 8);
+    ctx.fill();
+
+    // Glazed ivory face
+    ctx.fillStyle = def.face || '#f7f3eb';
     ctx.strokeStyle = def.color;
     ctx.lineWidth = 2;
-    ctx.shadowColor = def.glow;
-    ctx.shadowBlur = 8;
-    this._roundRect(ctx, rx, ry, size, size, 8);
+    this._roundRect(ctx, rx, ry, size, size - 3, 7);
     ctx.fill();
     ctx.stroke();
 
-    // Geometric node icon
-    ctx.shadowBlur = 0;
+    // Top-edge porcelain sheen
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rx + 6, ry + 2);
+    ctx.lineTo(rx + size - 6, ry + 2);
+    ctx.stroke();
+
+    // Geometric node glyph
     ctx.strokeStyle = def.color;
     ctx.fillStyle = def.color;
-    ctx.lineWidth = 2;
-    const ir = size * 0.24;
+    ctx.lineWidth = 2.2;
+    const ir = size * 0.23;
 
     if (nodeType === 'pulse') {
       ctx.beginPath();
@@ -523,7 +556,6 @@ export class GameRenderer {
       ctx.closePath();
       ctx.stroke();
     } else {
-      // siphon hexagon
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const ang = (Math.PI / 3) * i - Math.PI / 6;
@@ -558,15 +590,14 @@ export class GameRenderer {
       const endX = c.x + ux * (this.cellSize * 0.52);
       const endY = c.y + uy * (this.cellSize * 0.52);
 
-      ctx.strokeStyle = enemy.nextPos.attackCore ? '#ef4444' : 'rgba(251, 113, 133, 0.85)';
-      ctx.lineWidth = enemy.nextPos.attackCore ? 3 : 2;
+      ctx.strokeStyle = enemy.nextPos.attackCore ? '#f5d061' : '#e05a47';
+      ctx.lineWidth = enemy.nextPos.attackCore ? 3 : 2.2;
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.lineTo(endX, endY);
       ctx.stroke();
 
-      // Arrowhead
-      const head = 5.5;
+      const head = 6;
       const angle = Math.atan2(dy, dx);
       ctx.fillStyle = ctx.strokeStyle;
       ctx.beginPath();
@@ -577,35 +608,39 @@ export class GameRenderer {
       ctx.fill();
     }
 
-    // Enemy body (high-contrast solid fill)
-    const wobble = Math.sin(time * 5 + enemy.id) * 1.2;
-    const solidColors = {
-      drone: '#dc2626',
-      brute: '#ea580c',
-      splitter: '#9333ea',
-      shield: '#2563eb',
-      boss: '#b91c1c',
+    const wobble = Math.sin(time * 4.5 + enemy.id) * 1;
+    const lacquerColors = {
+      drone: '#c8372d',
+      brute: '#c2571a',
+      splitter: '#7b3460',
+      shield: '#355c7d',
+      boss: '#991b1b',
     };
-    const fillHex = solidColors[enemy.type] || '#dc2626';
+    const fillHex = lacquerColors[enemy.type] || '#c8372d';
 
     if (enemy.nextPos?.attackCore) {
-      const dangerPulse = 0.35 + 0.3 * Math.sin(time * 9);
-      ctx.strokeStyle = `rgba(239, 68, 68, ${dangerPulse})`;
-      ctx.lineWidth = 4;
+      const dangerPulse = 0.4 + 0.3 * Math.sin(time * 8);
+      ctx.strokeStyle = `rgba(245, 208, 97, ${dangerPulse})`;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.arc(c.x, c.y + wobble, r + 6, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    ctx.shadowColor = enemy.color;
-    ctx.shadowBlur = 10;
+    // Lacquer stone drop shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y + wobble + 2.5, r * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lacquer stone body
     ctx.fillStyle = fillHex;
-    ctx.strokeStyle = '#fecdd3';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#f5e6d3';
+    ctx.lineWidth = 1.8;
 
     ctx.beginPath();
     if (enemy.type === 'drone') {
-      ctx.arc(c.x, c.y + wobble, r * 0.82, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y + wobble, r * 0.84, 0, Math.PI * 2);
     } else if (enemy.type === 'brute' || enemy.type === 'boss') {
       const s = r * 1.65;
       this._roundRect(ctx, c.x - s / 2, c.y - s / 2 + wobble, s, s, 6);
@@ -616,16 +651,20 @@ export class GameRenderer {
       ctx.lineTo(c.x - r, c.y + wobble);
       ctx.closePath();
     } else {
-      // shield/bulwark octagon-like
       ctx.arc(c.x, c.y + wobble, r * 0.95, 0, Math.PI * 2);
     }
     ctx.fill();
     ctx.stroke();
 
+    // Glossy lacquer specular dot
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.35)';
+    ctx.beginPath();
+    ctx.arc(c.x - r * 0.28, c.y + wobble - r * 0.28, r * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+
     // Armor ring
     if (enemy.armor > 0) {
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = '#93c5fd';
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -634,9 +673,8 @@ export class GameRenderer {
       ctx.setLineDash([]);
     }
 
-    // HP text
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#ffffff';
+    // Warm cream HP numeral
+    ctx.fillStyle = '#fefaf2';
     ctx.font = 'bold 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

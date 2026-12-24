@@ -78,7 +78,7 @@ function getNodeGraphicSvg(nodeType, size = 18) {
     inner = `<polygon points="9,4 13.3,6.5 13.3,11.5 9,14 4.7,11.5 4.7,6.5" fill="none" stroke="${nt.color}" stroke-width="1.8"/>`;
   }
   return `<svg class="node-svg" width="${size}" height="${size}" viewBox="0 0 18 18" aria-hidden="true">
-    <rect x="1" y="1" width="16" height="16" rx="3.5" fill="#141d31" stroke="${nt.color}" stroke-width="1.6"/>
+    <rect x="1" y="1" width="16" height="16" rx="3.5" fill="${nt.face || '#f7f3eb'}" stroke="${nt.color}" stroke-width="1.6"/>
     ${inner}
   </svg>`;
 }
@@ -191,7 +191,7 @@ function renderTray() {
       piece.cells.forEach(([cx, cy], i) => {
         const nodeKey = piece.nodes[i];
         const nt = NODE_TYPES[nodeKey] || NODE_TYPES.pulse;
-        mctx.fillStyle = '#141d31';
+        mctx.fillStyle = nt.face || '#f7f3eb';
         mctx.strokeStyle = nt.color;
         mctx.lineWidth = 2;
         const rx = ox + cx * size + 1;

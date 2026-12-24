@@ -171,10 +171,10 @@ export class GameEngine {
     }
     let banner = '';
     if (this.tutorialStep === 1) {
-      banner = 'Step 1/3: Cyan PULSE adds +1 DMG & Magenta PRISM doubles line DMG (x2). Click the glowing tile to OVERLOAD Row 3!';
+      banner = 'Step 1/3: Cobalt PULSE adds +1 DMG & Plum PRISM doubles line DMG (x2). Click the glowing tile to OVERLOAD Row 3!';
     } else if (this.tutorialStep === 2) {
       banner = this.tutorialTarget?.needRotate
-        ? 'Step 2/3: Amber ARC zaps nearby enemies & Emerald SIPHON gives +3 Gold. Press R (or Rotate) to turn vertical!'
+        ? 'Step 2/3: Amber ARC zaps nearby enemies & Jade SIPHON gives +3 Gold. Press R (or Rotate) to turn vertical!'
         : 'Step 2/3: Drop in Col 3 to OVERLOAD, zap the side enemy with ARC lightning, and earn +3 Gold!';
     } else {
       banner = 'Step 3/3: You know all 4 Nodes! Clear the remaining enemies to draft your first Relic.';

@@ -1,9 +1,9 @@
 /**
- * Procedural Web Audio API synthesizer for ARCGRID.
+ * Warm wood & kalimba procedural Web Audio API synthesizer for ARCGRID.
  */
 
 const MUTE_KEY = 'arcgrid_muted';
-const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+const KALIMBA_SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0, 987.77];
 
 export class AudioEngine {
   constructor() {
@@ -57,7 +57,7 @@ export class AudioEngine {
     }
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
@@ -67,53 +67,63 @@ export class AudioEngine {
   }
 
   playSelect() {
-    this._tone(520, 0.06, 'triangle', 0.07, 0, 640);
+    // Crisp wooden tile tap
+    this._tone(480, 0.045, 'sine', 0.07, 0, 580);
   }
 
   playRotate() {
-    this._tone(420, 0.07, 'sine', 0.08, 0, 560);
+    this._tone(520, 0.05, 'sine', 0.07, 0, 640);
   }
 
   playPlace() {
-    this._tone(160, 0.09, 'triangle', 0.14, 0, 95);
-    this._tone(340, 0.05, 'sine', 0.06, 0.01, 440);
+    // Warm wooden tock + soft ceramic click
+    this._tone(220, 0.08, 'triangle', 0.15, 0, 105);
+    this._tone(620, 0.03, 'sine', 0.06, 0.005, 500);
   }
 
   playOverloadStep(stepIndex = 0) {
-    const freq = PENTATONIC[Math.min(stepIndex, PENTATONIC.length - 1)];
-    this._tone(freq, 0.22, 'sawtooth', 0.08, 0, freq * 1.04);
-    this._tone(freq * 2, 0.18, 'triangle', 0.07, 0.02);
+    // Kalimba / marimba harmonic chime
+    const freq = KALIMBA_SCALE[Math.min(stepIndex, KALIMBA_SCALE.length - 1)];
+    this._tone(freq, 0.28, 'sine', 0.11, 0);
+    this._tone(freq * 2, 0.16, 'sine', 0.04, 0.01);
   }
 
   playSuperchain() {
-    this._tone(110, 0.35, 'sawtooth', 0.15, 0, 55);
-    this._tone(523.25, 0.32, 'triangle', 0.09, 0.04);
-    this._tone(659.25, 0.32, 'triangle', 0.09, 0.08);
-    this._tone(783.99, 0.38, 'sine', 0.11, 0.12);
+    // Deep warm taiko wood-drum thump + golden pentatonic arpeggio
+    this._tone(115, 0.28, 'sine', 0.18, 0, 52);
+    this._tone(440.0, 0.28, 'sine', 0.09, 0.03);
+    this._tone(587.33, 0.28, 'sine', 0.09, 0.07);
+    this._tone(739.99, 0.34, 'sine', 0.1, 0.11);
   }
 
   playHit() {
-    this._tone(210, 0.08, 'square', 0.06, 0, 110);
+    // Crisp ceramic clack
+    this._tone(340, 0.06, 'triangle', 0.08, 0, 180);
   }
 
   playEnemyDie() {
-    this._tone(300, 0.12, 'sawtooth', 0.08, 0, 80);
+    // Warm woody release
+    this._tone(380, 0.11, 'triangle', 0.09, 0, 130);
+    this._tone(587.33, 0.12, 'sine', 0.05, 0.02);
   }
 
   playCoreDamage() {
-    this._tone(140, 0.28, 'sawtooth', 0.18, 0, 50);
-    this._tone(95, 0.28, 'square', 0.12, 0.04, 45);
+    // Resonant hollow wood knock
+    this._tone(130, 0.24, 'triangle', 0.18, 0, 62);
+    this._tone(90, 0.22, 'sine', 0.12, 0.03, 48);
   }
 
   playUpgrade() {
-    this._tone(440, 0.12, 'triangle', 0.09, 0);
-    this._tone(554.37, 0.12, 'triangle', 0.09, 0.07);
-    this._tone(659.25, 0.2, 'sine', 0.11, 0.14);
+    // Warm 3-note kalimba chord
+    this._tone(440.0, 0.18, 'sine', 0.09, 0);
+    this._tone(587.33, 0.18, 'sine', 0.09, 0.06);
+    this._tone(739.99, 0.26, 'sine', 0.1, 0.12);
   }
 
   playGameOver() {
-    this._tone(329.63, 0.2, 'sawtooth', 0.1, 0, 293.66);
-    this._tone(261.63, 0.22, 'sawtooth', 0.1, 0.18, 220);
-    this._tone(174.61, 0.4, 'sawtooth', 0.12, 0.36, 110);
+    // Gentle descending wood-marimba cadence
+    this._tone(440.0, 0.22, 'sine', 0.1, 0, 392.0);
+    this._tone(329.63, 0.24, 'sine', 0.1, 0.18, 293.66);
+    this._tone(220.0, 0.38, 'triangle', 0.11, 0.36, 146.83);
   }
 }
