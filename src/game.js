@@ -55,6 +55,7 @@ export function saveMeta(meta) {
 export class GameEngine {
   constructor(options = {}) {
     this.mode = options.mode === 'daily' ? 'daily' : 'standard';
+    this.difficulty = options.difficulty === 'hard' ? 'hard' : 'normal';
     this.dateKey = options.dateKey || getTodayKey();
     this.coreId = options.coreId || 'standard';
     this.coreDef = STARTER_CORES.find((c) => c.id === this.coreId) || STARTER_CORES[0];
@@ -71,9 +72,12 @@ export class GameEngine {
     this.enemies = [];
     this.nextEnemyId = 1;
 
-    this.maxCoreHp = this.coreDef.maxHp;
-    this.coreHp = this.coreDef.maxHp;
+    this.maxCoreHp = this.difficulty === 'hard'
+      ? Math.max(3, this.coreDef.maxHp - 1)
+      : this.coreDef.maxHp;
+    this.coreHp = this.maxCoreHp;
     this.shield = 0;
+    this.repairCount = 0;
 
     this.gold = this.coreDef.startGold;
     this.score = 0;
@@ -302,14 +306,15 @@ export class GameEngine {
     }
 
     // Build wave spawn queue
-    const count = 3 + Math.floor(waveNum * 1.6);
+    const count = 3 + Math.floor(waveNum * 1.8) + (this.difficulty === 'hard' ? 1 : 0);
     const queue = [];
     for (let i = 0; i < count; i++) {
       let type = 'drone';
       const r = this.rng.next();
-      if (waveNum >= 3 && r < 0.18) type = 'shield';
-      else if (waveNum >= 2 && r < 0.36) type = 'splitter';
-      else if (waveNum >= 1 && r < 0.58 && i > 0) type = 'brute';
+      if (waveNum >= 3 && r < 0.16) type = 'shield';
+      else if (waveNum >= 2 && r < 0.38) type = 'raider';
+      else if (waveNum >= 2 && r < 0.54) type = 'splitter';
+      else if (waveNum >= 1 && r < 0.72 && i > 0) type = 'brute';
       queue.push(type);
     }
     if (waveNum % 3 === 0) {
@@ -342,7 +347,10 @@ export class GameEngine {
 
   _spawnEnemy(typeId, x, y) {
     const def = ENEMY_TYPES[typeId] || ENEMY_TYPES.drone;
-    const waveScale = typeId === 'boss' ? Math.floor(this.wave * 1.5) : Math.floor((this.wave - 1) / 4);
+    const hardBonus = (this.difficulty === 'hard' && this.wave >= 2) ? 1 : 0;
+    const waveScale = typeId === 'boss'
+      ? Math.floor(this.wave * 2.5) + hardBonus
+      : Math.floor((this.wave - 1) / 3) + hardBonus;
     const enemy = {
       id: this.nextEnemyId++,
       type: def.id,
@@ -352,6 +360,7 @@ export class GameEngine {
       hp: def.hp + waveScale,
       maxHp: def.hp + waveScale,
       armor: def.armor,
+      speed: def.speed || 1,
       gold: def.gold,
       score: def.score,
       color: def.color,
@@ -391,14 +400,14 @@ export class GameEngine {
 
       // Attacking core is always valid if adjacent
       if (nx === this.corePos.x && ny === this.corePos.y) {
-        return { x: nx, y: ny, attackCore: true };
+        return { x: nx, y: ny, attackCore: true, speed: enemy.speed || 1 };
       }
 
       if (this.isCellOccupied(nx, ny)) continue;
       const dist = Math.abs(nx - this.corePos.x) + Math.abs(ny - this.corePos.y);
       if (dist < bestDist) {
         bestDist = dist;
-        best = { x: nx, y: ny, attackCore: false };
+        best = { x: nx, y: ny, attackCore: false, speed: enemy.speed || 1 };
       }
     }
     return best || { x: enemy.x, y: enemy.y, blocked: true };
@@ -899,44 +908,83 @@ export class GameEngine {
 
     for (const enemy of ordered) {
       if (enemy.hp <= 0) continue;
-      if (enemy.type === 'boss') {
-        if (enemy.moveCooldown > 0) {
-          enemy.moveCooldown -= 1;
-          continue;
-        }
-        enemy.moveCooldown = 1;
+      if (enemy.type === 'boss' && enemy.moveCooldown > 0) {
+        enemy.moveCooldown -= 1;
+        continue;
       }
 
-      const step = this._computeNextPos(enemy);
-      if (step.attackCore) {
-        const dmg = enemy.type === 'boss' ? 2 : 1;
-        if (this.shield > 0) {
-          this.shield -= 1;
-          events.push({ type: 'float', x: this.corePos.x, y: this.corePos.y, text: 'SHIELD!', color: '#60a5fa' });
+      const steps = enemy.speed || 1;
+      let moved = false;
+      for (let s = 0; s < steps; s++) {
+        if (enemy.hp <= 0) break;
+        const step = this._computeNextPos(enemy);
+        if (step.attackCore) {
+          const dmg = enemy.type === 'boss' ? 2 : 1;
+          if (this.shield > 0) {
+            this.shield -= 1;
+            events.push({ type: 'float', x: this.corePos.x, y: this.corePos.y, text: 'SHIELD!', color: '#60a5fa' });
+          } else {
+            this.coreHp -= dmg;
+            events.push({ type: 'core_hit', dmg });
+            events.push({ type: 'float', x: this.corePos.x, y: this.corePos.y, text: `-${dmg} CORE`, color: '#ef4444' });
+          }
+          if (enemy.type !== 'boss') {
+            enemy.hp = 0;
+          } else {
+            // Boss bounces back 1 tile away from Core if space is open
+            const bx = enemy.x + Math.sign(enemy.x - this.corePos.x);
+            const by = enemy.y + Math.sign(enemy.y - this.corePos.y);
+            if (!this.isCellOccupied(bx, by)) {
+              enemy.x = bx;
+              enemy.y = by;
+            }
+          }
+          break;
+        } else if (!step.blocked && !step.wait) {
+          enemy.x = step.x;
+          enemy.y = step.y;
+          moved = true;
         } else {
-          this.coreHp -= dmg;
-          events.push({ type: 'core_hit', dmg });
-          events.push({ type: 'float', x: this.corePos.x, y: this.corePos.y, text: `-${dmg} CORE`, color: '#ef4444' });
+          break;
         }
-        if (enemy.type !== 'boss') {
-          enemy.hp = 0;
-        } else {
-          // Boss bounces back 1 tile away from Core if space is open
-          const bx = enemy.x + Math.sign(enemy.x - this.corePos.x);
-          const by = enemy.y + Math.sign(enemy.y - this.corePos.y);
-          if (!this.isCellOccupied(bx, by)) {
-            enemy.x = bx;
-            enemy.y = by;
+      }
+
+      // Boss board disruption: shatter an adjacent player tile or deploy a Drone
+      if (enemy.type === 'boss' && enemy.hp > 0) {
+        enemy.moveCooldown = 1;
+        if (moved) {
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        let shattered = false;
+        for (const [dx, dy] of dirs) {
+          const nx = enemy.x + dx;
+          const ny = enemy.y + dy;
+          if (nx >= 0 && ny >= 0 && nx < this.gridSize && ny < this.gridSize && this.grid[ny][nx]?.type === 'tile') {
+            this.grid[ny][nx] = null;
+            events.push({ type: 'explosion', x: nx, y: ny, color: '#c8372d' });
+            events.push({ type: 'float', x: nx, y: ny, text: 'SHATTER!', color: '#f5d061' });
+            shattered = true;
+            break;
           }
         }
-      } else if (!step.blocked && !step.wait) {
-        enemy.x = step.x;
-        enemy.y = step.y;
+        if (!shattered) {
+          for (const [dx, dy] of dirs) {
+            const nx = enemy.x + dx;
+            const ny = enemy.y + dy;
+            if (!this.isCellOccupied(nx, ny)) {
+              this._spawnEnemy('drone', nx, ny);
+              events.push({ type: 'float', x: nx, y: ny, text: 'DEPLOY!', color: '#f5d061' });
+              break;
+            }
+          }
+        }
+        }
       }
     }
 
-    // Spawn 1-2 enemies from queue
-    const spawnsPerTurn = this.wave >= 4 ? 2 : 1;
+    // Faster wave spawn cadence
+    let spawnsPerTurn = 1;
+    if (this.wave >= 5) spawnsPerTurn = 3;
+    else if (this.wave >= 3 || (this.difficulty === 'hard' && this.wave >= 2)) spawnsPerTurn = 2;
     for (let i = 0; i < spawnsPerTurn; i++) {
       this._spawnFromQueue();
     }
@@ -972,13 +1020,19 @@ export class GameEngine {
     return true;
   }
 
+  getRepairCost() {
+    return 8 + this.repairCount * 4;
+  }
+
   repairCoreInShop() {
     if (this.phase !== 'draft') return { ok: false, reason: 'Not in draft' };
     if (this.coreHp >= this.maxCoreHp) return { ok: false, reason: 'Core already full HP' };
-    if (this.gold < 8) return { ok: false, reason: 'Need 8 Gold' };
-    this.gold -= 8;
+    const cost = this.getRepairCost();
+    if (this.gold < cost) return { ok: false, reason: `Need ${cost} Gold` };
+    this.gold -= cost;
+    this.repairCount += 1;
     this.coreHp += 1;
-    return { ok: true };
+    return { ok: true, cost };
   }
 
   rerollDraftInShop() {
@@ -1002,7 +1056,8 @@ export class GameEngine {
   }
 
   getShareText() {
-    const modeLabel = this.mode === 'daily' ? `Daily ${this.dateKey}` : 'Standard Run';
+    const baseMode = this.mode === 'daily' ? `Daily ${this.dateKey}` : 'Standard Run';
+    const modeLabel = this.difficulty === 'hard' ? `${baseMode} (HARD)` : baseMode;
     const bars = [];
     for (let y = 0; y < this.gridSize; y++) {
       let row = '';

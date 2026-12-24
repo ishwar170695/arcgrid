@@ -12,6 +12,7 @@ let meta = loadMeta();
 let engine = null;
 let dragState = null; // { pieceIndex, active }
 let lastHover = null;
+let selectedDifficulty = 'normal';
 
 // DOM refs
 const el = {
@@ -42,6 +43,8 @@ const el = {
   btnPlayTutorial: document.getElementById('btnPlayTutorial'),
   btnPlayStandard: document.getElementById('btnPlayStandard'),
   btnPlayDaily: document.getElementById('btnPlayDaily'),
+  btnDiffNormal: document.getElementById('btnDiffNormal'),
+  btnDiffHard: document.getElementById('btnDiffHard'),
   tutorialBanner: document.getElementById('tutorialBanner'),
   tutorialText: document.getElementById('tutorialText'),
   btnSkipTutorial: document.getElementById('btnSkipTutorial'),
@@ -279,11 +282,12 @@ function renderHUD() {
     el.tutorialBanner.classList.add('hidden');
   }
 
+  const baseLabel = engine.mode === 'daily' ? `DAILY ${engine.dateKey}` : 'STANDARD';
   el.modeBadge.textContent = tut.active
     ? 'TUTORIAL'
-    : engine.mode === 'daily'
-      ? `DAILY ${engine.dateKey}`
-      : 'STANDARD';
+    : engine.difficulty === 'hard'
+      ? `${baseLabel} • HARD`
+      : baseLabel;
   el.modeBadge.className = `badge ${engine.mode === 'daily' && !tut.active ? 'daily' : ''}`;
   el.hudWave.textContent = String(engine.wave);
   el.hudScore.textContent = String(engine.score);
@@ -314,7 +318,9 @@ function renderHUD() {
 function openDraftModal() {
   el.draftWaveNum.textContent = String(engine.wave);
   el.draftGold.textContent = String(engine.gold);
-  el.btnShopRepair.disabled = engine.gold < 8 || engine.coreHp >= engine.maxCoreHp;
+  const repairCost = engine.getRepairCost();
+  el.btnShopRepair.textContent = `❤️ Repair +1 Core HP (${repairCost} Gold)`;
+  el.btnShopRepair.disabled = engine.gold < repairCost || engine.coreHp >= engine.maxCoreHp;
   el.btnShopReroll.disabled = engine.gold < 4;
 
   el.draftGrid.innerHTML = '';
@@ -387,6 +393,7 @@ function startRun(mode, tutorial = false) {
   engine = new GameEngine({
     mode,
     tutorial,
+    difficulty: tutorial ? 'normal' : selectedDifficulty,
     coreId: meta.selectedCore || 'standard',
     dateKey: getTodayKey(),
   });
@@ -502,6 +509,19 @@ el.btnMenu.addEventListener('click', () => {
   renderMetaUI();
   renderCoreSelector();
   el.startModal.classList.remove('hidden');
+});
+
+el.btnDiffNormal.addEventListener('click', () => {
+  selectedDifficulty = 'normal';
+  el.btnDiffNormal.classList.add('selected');
+  el.btnDiffHard.classList.remove('selected');
+  audio.playSelect();
+});
+el.btnDiffHard.addEventListener('click', () => {
+  selectedDifficulty = 'hard';
+  el.btnDiffHard.classList.add('selected');
+  el.btnDiffNormal.classList.remove('selected');
+  audio.playSelect();
 });
 
 el.btnPlayTutorial.addEventListener('click', () => startRun('standard', true));

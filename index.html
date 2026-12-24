@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ARCGRID — Tactical Grid Roguelite</title>
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -98,6 +98,14 @@
         <div id="coreGrid" class="core-grid"></div>
       </div>
 
+      <div class="diff-section">
+        <span class="diff-label">Difficulty</span>
+        <div class="diff-toggle">
+          <button id="btnDiffNormal" class="diff-btn selected">Normal</button>
+          <button id="btnDiffHard" class="diff-btn">Hard 🔥</button>
+        </div>
+      </div>
+
       <div class="modal-actions-col">
         <button id="btnPlayTutorial" class="btn-primary">🎓 Start Guided Tutorial (30s)</button>
         <button id="btnPlayStandard" class="btn-secondary">▶ Play Standard Run</button>
@@ -166,6 +174,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=2"></script>
 </body>
 </html>

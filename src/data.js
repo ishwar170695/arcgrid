@@ -86,6 +86,17 @@ export const ENEMY_TYPES = {
     color: '#c8372d',
     desc: 'Fast 1 HP swarm unit.',
   },
+  raider: {
+    id: 'raider',
+    name: 'Raider',
+    hp: 1,
+    armor: 0,
+    speed: 2,
+    gold: 3,
+    score: 40,
+    color: '#d97706',
+    desc: 'Sprints 2 tiles per turn toward your Core.',
+  },
   brute: {
     id: 'brute',
     name: 'Brute',

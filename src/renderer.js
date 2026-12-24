@@ -606,11 +606,24 @@ export class GameRenderer {
       ctx.lineTo(endX - head * Math.cos(angle + 0.55), endY - head * Math.sin(angle + 0.55));
       ctx.closePath();
       ctx.fill();
+
+      // Double chevron for 2-tile sprinters (Raider)
+      if ((enemy.speed || 1) >= 2) {
+        const midX = endX - ux * 5.5;
+        const midY = endY - uy * 5.5;
+        ctx.beginPath();
+        ctx.moveTo(midX, midY);
+        ctx.lineTo(midX - head * Math.cos(angle - 0.55), midY - head * Math.sin(angle - 0.55));
+        ctx.lineTo(midX - head * Math.cos(angle + 0.55), midY - head * Math.sin(angle + 0.55));
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     const wobble = Math.sin(time * 4.5 + enemy.id) * 1;
     const lacquerColors = {
       drone: '#c8372d',
+      raider: '#d97706',
       brute: '#c2571a',
       splitter: '#7b3460',
       shield: '#355c7d',
@@ -641,6 +654,11 @@ export class GameRenderer {
     ctx.beginPath();
     if (enemy.type === 'drone') {
       ctx.arc(c.x, c.y + wobble, r * 0.84, 0, Math.PI * 2);
+    } else if (enemy.type === 'raider') {
+      ctx.moveTo(c.x, c.y - r * 1.05 + wobble);
+      ctx.lineTo(c.x + r * 0.92, c.y + r * 0.82 + wobble);
+      ctx.lineTo(c.x - r * 0.92, c.y + r * 0.82 + wobble);
+      ctx.closePath();
     } else if (enemy.type === 'brute' || enemy.type === 'boss') {
       const s = r * 1.65;
       this._roundRect(ctx, c.x - s / 2, c.y - s / 2 + wobble, s, s, 6);

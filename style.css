@@ -513,6 +513,39 @@ kbd {
 .core-card strong { font-size: 0.85rem; }
 .core-card span { font-size: 0.72rem; color: var(--muted); line-height: 1.3; }
 
+.diff-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diff-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.diff-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.diff-btn {
+  background: #f0e9dc;
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.diff-btn.selected {
+  background: #fef7df;
+  border-color: #c48f24;
+  color: #7c540b;
+}
+
 .modal-actions-col {
   display: flex;
   flex-direction: column;
